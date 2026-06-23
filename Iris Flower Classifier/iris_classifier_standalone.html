@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Iris Flower Classifier · DecodeLabs</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #F3F0FA; --card: #FFFFFF; --purple: #5B2D8E; --violet: #7C4DBC;
+      --lavender: #C4B5F4; --text: #1A1033; --muted: #7B6E99;
+      --border: #E4DCF5; --radius: 14px;
+      --setosa: #F472B6; --versicolor: #14B8A6; --virginica: #A855F7;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; padding: 40px 16px 60px;
+    }
+    header { text-align: center; margin-bottom: 36px; }
+    .logo {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--purple); color: #fff; font-size: 12px;
+      font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+      padding: 6px 14px; border-radius: 999px; margin-bottom: 20px;
+    }
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(26px, 5vw, 40px); color: var(--purple); line-height: 1.2;
+    }
+    header p { margin-top: 10px; color: var(--muted); font-size: 15px; max-width: 420px; margin-inline: auto; }
+
+    .badge-serverless {
+      display: inline-block; margin-top: 10px;
+      background: #ECFDF5; color: #065F46; border: 1px solid #6EE7B7;
+      font-size: 11px; font-weight: 600; letter-spacing: .06em;
+      text-transform: uppercase; padding: 4px 12px; border-radius: 999px;
+    }
+
+    .iris-hero { width: 90px; height: 90px; margin: 0 auto 20px; transition: filter .6s ease; }
+
+    .card {
+      background: var(--card); border-radius: var(--radius);
+      border: 1px solid var(--border); padding: 36px 32px;
+      width: 100%; max-width: 540px;
+      box-shadow: 0 4px 24px rgba(91,45,142,.08);
+    }
+    .card h2 {
+      font-family: 'Playfair Display', serif; font-size: 20px;
+      color: var(--purple); margin-bottom: 24px;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+
+    /* Preset buttons */
+    .presets { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+    .preset-btn {
+      flex: 1; min-width: 100px; padding: 8px 10px;
+      border-radius: 8px; border: 1.5px solid var(--border);
+      background: var(--bg); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all .18s; color: var(--text);
+    }
+    .preset-btn:hover { border-color: var(--violet); background: #EDE9FA; }
+    .preset-btn.active { color: #fff; border-color: transparent; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label {
+      font-size: 12px; font-weight: 600; letter-spacing: .06em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .field small { font-size: 11px; color: var(--lavender); }
+    .input-wrap { position: relative; }
+    input[type="number"] {
+      width: 100%; padding: 11px 40px 11px 14px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 15px; font-family: 'Inter', sans-serif;
+      color: var(--text); background: var(--bg);
+      transition: border-color .2s, box-shadow .2s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus {
+      outline: none; border-color: var(--violet);
+      box-shadow: 0 0 0 3px rgba(124,77,188,.12); background: #fff;
+    }
+    .unit {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      font-size: 11px; color: var(--muted); pointer-events: none;
+    }
+    .slider-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+    input[type="range"] {
+      flex: 1; -webkit-appearance: none; height: 4px;
+      border-radius: 4px; background: var(--lavender); cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 16px; height: 16px;
+      border-radius: 50%; background: var(--violet);
+      border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2);
+    }
+    .slider-val { font-size: 12px; font-weight: 600; color: var(--violet); min-width: 32px; text-align: right; }
+
+    .btn {
+      margin-top: 26px; width: 100%; padding: 14px;
+      background: var(--purple); color: #fff; font-size: 15px;
+      font-weight: 600; font-family: 'Inter', sans-serif;
+      border: none; border-radius: 10px; cursor: pointer;
+      transition: background .2s, transform .1s; letter-spacing: .02em;
+    }
+    .btn:hover { background: var(--violet); }
+    .btn:active { transform: scale(.98); }
+
+    /* Live prediction strip */
+    .live-strip {
+      margin-top: 16px; padding: 10px 16px;
+      background: #EDE9FA; border-radius: 10px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13px; color: var(--purple); font-weight: 500;
+      opacity: 0; transition: opacity .3s;
+    }
+    .live-strip.show { opacity: 1; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--violet); flex-shrink: 0; }
+
+    .result {
+      margin-top: 20px; border-radius: var(--radius);
+      border: 1.5px solid var(--border); padding: 24px;
+      display: none; animation: fadeUp .35s ease;
+    }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+    .result.visible { display: block; }
+
+    .result-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+    .species-badge {
+      display: inline-block; padding: 5px 14px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; color: #fff;
+    }
+    .species-name { font-family: 'Playfair Display', serif; font-size: 22px; }
+    .species-name em { font-style: italic; color: var(--violet); }
+    .species-fact { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+    .prob-section h3 {
+      font-size: 11px; font-weight: 600; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 14px;
+    }
+    .prob-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .prob-label { width: 90px; font-size: 13px; font-weight: 500; text-transform: capitalize; }
+    .prob-bar-wrap { flex: 1; height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .prob-bar { height: 100%; border-radius: 99px; transition: width .6s cubic-bezier(.22,1,.36,1); }
+    .prob-pct { width: 42px; text-align: right; font-size: 12px; font-weight: 600; color: var(--muted); }
+
+    footer { margin-top: 36px; font-size: 12px; color: var(--muted); text-align: center; }
+    footer strong { color: var(--purple); }
+
+    @media (max-width: 480px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .card { padding: 24px 18px; }
+      .presets { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚗️ DecodeLabs · ML Internship</div>
+
+  <svg class="iris-hero" id="irisFlower" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <g transform="translate(50,50)">
+      <ellipse cx="0" cy="-22" rx="10" ry="20" fill="#C4B5F4" opacity=".85" transform="rotate(0)"/>
+      <ellipse cx="0" cy="-22" rx="10" ry="20" fill="#C4B5F4" opacity=".85" transform="rotate(60)"/>
+      <ellipse cx="0" cy="-22" rx="10" ry="20" fill="#C4B5F4" opacity=".85" transform="rotate(120)"/>
+      <ellipse cx="0" cy="-22" rx="10" ry="20" fill="#A78BFA" opacity=".9"  transform="rotate(180)"/>
+      <ellipse cx="0" cy="-22" rx="10" ry="20" fill="#A78BFA" opacity=".9"  transform="rotate(240)"/>
+      <ellipse cx="0" cy="-22" rx="10" ry="20" fill="#A78BFA" opacity=".9"  transform="rotate(300)"/>
+      <circle cx="0" cy="0" r="8" fill="#7C4DBC"/>
+      <circle cx="0" cy="0" r="4" fill="#FAF7F2"/>
+    </g>
+  </svg>
+
+  <h1>Iris Flower Classifier</h1>
+  <p>Enter four measurements to instantly predict the species.</p>
+  <div class="badge-serverless">✅ Runs 100% in-browser · No server needed</div>
+</header>
+
+<div class="card">
+  <h2>🌿 Flower Measurements</h2>
+
+  <!-- Quick-fill presets -->
+  <div class="presets">
+    <button class="preset-btn" onclick="loadPreset('setosa')"   style="--c:#F472B6">🌸 Setosa</button>
+    <button class="preset-btn" onclick="loadPreset('versicolor')" style="--c:#14B8A6">🌼 Versicolor</button>
+    <button class="preset-btn" onclick="loadPreset('virginica')" style="--c:#A855F7">💜 Virginica</button>
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="sepal_length">Sepal Length<br/><small>typical 4.3 – 7.9 cm</small></label>
+      <div class="input-wrap">
+        <input type="number" id="sepal_length" step="0.1" min="1" max="10" value="5.1" oninput="syncSlider('sl')"/>
+        <span class="unit">cm</span>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="sl_range" min="4" max="8" step="0.1" value="5.1" oninput="syncInput('sl')"/>
+        <span class="slider-val" id="sl_val">5.1</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="sepal_width">Sepal Width<br/><small>typical 2.0 – 4.4 cm</small></label>
+      <div class="input-wrap">
+        <input type="number" id="sepal_width" step="0.1" min="1" max="7" value="3.5" oninput="syncSlider('sw')"/>
+        <span class="unit">cm</span>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="sw_range" min="2" max="5" step="0.1" value="3.5" oninput="syncInput('sw')"/>
+        <span class="slider-val" id="sw_val">3.5</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="petal_length">Petal Length<br/><small>typical 1.0 – 6.9 cm</small></label>
+      <div class="input-wrap">
+        <input type="number" id="petal_length" step="0.1" min="0.1" max="9" value="1.4" oninput="syncSlider('pl')"/>
+        <span class="unit">cm</span>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="pl_range" min="1" max="7" step="0.1" value="1.4" oninput="syncInput('pl')"/>
+        <span class="slider-val" id="pl_val">1.4</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="petal_width">Petal Width<br/><small>typical 0.1 – 2.5 cm</small></label>
+      <div class="input-wrap">
+        <input type="number" id="petal_width" step="0.1" min="0.1" max="5" value="0.2" oninput="syncSlider('pw')"/>
+        <span class="unit">cm</span>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="pw_range" min="0.1" max="2.5" step="0.1" value="0.2" oninput="syncInput('pw')"/>
+        <span class="slider-val" id="pw_val">0.2</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live hint -->
+  <div class="live-strip" id="liveStrip">
+    <div class="live-dot"></div>
+    <span id="liveText">Looks like setosa · 98.1% confidence</span>
+  </div>
+
+  <button class="btn" onclick="predict()">🔍 Predict Species</button>
+
+  <!-- Result panel -->
+  <div class="result" id="resultBox">
+    <div class="result-header">
+      <div>
+        <div class="species-badge" id="speciesBadge"></div>
+        <div class="species-name" id="speciesName"></div>
+        <div class="species-fact" id="speciesFact"></div>
+      </div>
+      <div style="margin-left:auto; text-align:right;">
+        <div style="font-size:28px;font-weight:700;color:var(--purple)" id="confidencePct"></div>
+        <div style="font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase">Confidence</div>
+      </div>
+    </div>
+    <div class="prob-section">
+      <h3>All Probabilities</h3>
+      <div id="probBars"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Built during ML Internship at <strong>DecodeLabs</strong> &nbsp;·&nbsp;
+  Model: Logistic Regression (scikit-learn) · Weights embedded in JS
+</footer>
+
+<script>
+// ── Model weights (extracted from trained sklearn model) ─────────────────────
+const MODEL = {
+  coef: [
+    [-1.0889449397829734,  1.0242076281023402, -1.7990560892686867, -1.6862281947598994],
+    [ 0.5363365389098425, -0.3604869821175581, -0.20407418434234498,-0.8079570305810927],
+    [ 0.55260840087313,   -0.6637206459847822,  2.0031302736110312,  2.4941852253409915]
+  ],
+  intercept: [-0.3055867217686782, 1.9085555441430304, -1.602968822374352],
+  mean:  [5.841666666666668, 3.0483333333333342, 3.769999999999999, 1.2049999999999987],
+  scale: [0.837415003978845, 0.44665111913239636, 1.7611359970201048, 0.7594789880788891],
+  labels: ['setosa', 'versicolor', 'virginica']
+};
+
+const COLORS = { setosa: '#F472B6', versicolor: '#14B8A6', virginica: '#A855F7' };
+
+const FACTS = {
+  setosa:     'Native to Arctic regions. Smallest of the three, with distinctly wide petals and very short petal length.',
+  versicolor: 'Found across North America. Sits in the middle ground — moderate petal and sepal sizes.',
+  virginica:  'The largest of the three. Native to Eastern North America with long, wide petals.'
+};
+
+const PRESETS = {
+  setosa:     [5.1, 3.5, 1.4, 0.2],
+  versicolor: [5.9, 3.0, 4.2, 1.5],
+  virginica:  [6.5, 3.0, 5.8, 2.2]
+};
+
+// ── Pure-JS logistic regression (matches sklearn exactly) ────────────────────
+function softmax(scores) {
+  const max = Math.max(...scores);
+  const exps = scores.map(s => Math.exp(s - max));
+  const sum  = exps.reduce((a, b) => a + b, 0);
+  return exps.map(e => e / sum);
+}
+
+function runModel(sl, sw, pl, pw) {
+  const raw = [sl, sw, pl, pw];
+  // 1. StandardScaler
+  const scaled = raw.map((v, i) => (v - MODEL.mean[i]) / MODEL.scale[i]);
+  // 2. Linear scores:  coef @ x + intercept
+  const scores = MODEL.coef.map((row, c) =>
+    row.reduce((s, w, j) => s + w * scaled[j], 0) + MODEL.intercept[c]
+  );
+  // 3. Softmax → probabilities
+  const proba = softmax(scores);
+  const predIdx = proba.indexOf(Math.max(...proba));
+  return { label: MODEL.labels[predIdx], proba, predIdx };
+}
+
+// ── Slider ↔ input sync ───────────────────────────────────────────────────────
+const MAP = {
+  sl: ['sepal_length', 'sl_range', 'sl_val'],
+  sw: ['sepal_width',  'sw_range', 'sw_val'],
+  pl: ['petal_length', 'pl_range', 'pl_val'],
+  pw: ['petal_width',  'pw_range', 'pw_val'],
+};
+function syncSlider(key) {
+  const [inputId, rangeId, valId] = MAP[key];
+  const v = document.getElementById(inputId).value;
+  document.getElementById(rangeId).value = v;
+  document.getElementById(valId).textContent = parseFloat(v).toFixed(1);
+  updateLive();
+}
+function syncInput(key) {
+  const [inputId, rangeId, valId] = MAP[key];
+  const v = document.getElementById(rangeId).value;
+  document.getElementById(inputId).value = v;
+  document.getElementById(valId).textContent = parseFloat(v).toFixed(1);
+  updateLive();
+}
+
+// ── Live preview ──────────────────────────────────────────────────────────────
+function updateLive() {
+  const vals = getValues();
+  if (!vals) return;
+  const { label, proba, predIdx } = runModel(...vals);
+  const strip = document.getElementById('liveStrip');
+  const color = COLORS[label];
+  strip.classList.add('show');
+  strip.querySelector('.live-dot').style.background = color;
+  document.getElementById('liveText').textContent =
+    `Looks like ${label} · ${(proba[predIdx]*100).toFixed(1)}% confidence`;
+}
+
+function getValues() {
+  const ids = ['sepal_length','sepal_width','petal_length','petal_width'];
+  const vals = ids.map(id => parseFloat(document.getElementById(id).value));
+  if (vals.some(v => isNaN(v) || v <= 0)) return null;
+  return vals;
+}
+
+// ── Presets ───────────────────────────────────────────────────────────────────
+function loadPreset(species) {
+  const [sl, sw, pl, pw] = PRESETS[species];
+  const fields = { sepal_length: sl, sepal_width: sw, petal_length: pl, petal_width: pw };
+  const rangeKeys = { sepal_length:'sl', sepal_width:'sw', petal_length:'pl', petal_width:'pw' };
+  for (const [id, val] of Object.entries(fields)) {
+    document.getElementById(id).value = val;
+    syncSlider(rangeKeys[id]);
+  }
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  event.currentTarget.style.background = COLORS[species];
+}
+
+// ── Main predict ──────────────────────────────────────────────────────────────
+function predict() {
+  const vals = getValues();
+  if (!vals) return;
+  const { label, proba, predIdx } = runModel(...vals);
+  const color = COLORS[label];
+
+  // Badge + name
+  document.getElementById('speciesBadge').textContent = 'Iris ' + label;
+  document.getElementById('speciesBadge').style.background = color;
+  document.getElementById('speciesName').innerHTML = `<em>Iris ${label}</em>`;
+  document.getElementById('speciesFact').textContent = FACTS[label];
+  document.getElementById('confidencePct').textContent = (proba[predIdx]*100).toFixed(1) + '%';
+
+  // Probability bars
+  const container = document.getElementById('probBars');
+  container.innerHTML = '';
+  MODEL.labels.forEach((lbl, i) => {
+    const pct = (proba[i]*100).toFixed(1);
+    container.innerHTML += `
+      <div class="prob-row">
+        <div class="prob-label">${lbl}</div>
+        <div class="prob-bar-wrap">
+          <div class="prob-bar" style="width:${pct}%;background:${COLORS[lbl]}"></div>
+        </div>
+        <div class="prob-pct">${pct}%</div>
+      </div>`;
+  });
+
+  // Recolour iris SVG petals
+  document.querySelectorAll('#irisFlower ellipse').forEach(el => el.style.fill = color);
+
+  document.getElementById('resultBox').classList.add('visible');
+  document.getElementById('resultBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ── Init live preview on page load ───────────────────────────────────────────
+updateLive();
+</script>
+</body>
+</html>
