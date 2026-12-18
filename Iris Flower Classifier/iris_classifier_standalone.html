@@ -384,39 +384,39 @@ function loadPreset(species) {
 }
 
 // ── Main predict ──────────────────────────────────────────────────────────────
-function predict() {
+async function predict() {
   const vals = getValues();
   if (!vals) return;
-  const { label, proba, predIdx } = runModel(...vals);
-  const color = COLORS[label];
-
-  // Badge + name
-  document.getElementById('speciesBadge').textContent = 'Iris ' + label;
-  document.getElementById('speciesBadge').style.background = color;
-  document.getElementById('speciesName').innerHTML = `<em>Iris ${label}</em>`;
-  document.getElementById('speciesFact').textContent = FACTS[label];
-  document.getElementById('confidencePct').textContent = (proba[predIdx]*100).toFixed(1) + '%';
-
-  // Probability bars
-  const container = document.getElementById('probBars');
-  container.innerHTML = '';
-  MODEL.labels.forEach((lbl, i) => {
-    const pct = (proba[i]*100).toFixed(1);
-    container.innerHTML += `
-      <div class="prob-row">
-        <div class="prob-label">${lbl}</div>
-        <div class="prob-bar-wrap">
-          <div class="prob-bar" style="width:${pct}%;background:${COLORS[lbl]}"></div>
-        </div>
-        <div class="prob-pct">${pct}%</div>
-      </div>`;
-  });
-
-  // Recolour iris SVG petals
-  document.querySelectorAll('#irisFlower ellipse').forEach(el => el.style.fill = color);
-
-  document.getElementById('resultBox').classList.add('visible');
-  document.getElementById('resultBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const button = document.querySelector('[onclick="predict()"]');
+  const originalLabel = button ? button.textContent : '';
+  if (button) { button.disabled = true; button.textContent = 'Predicting…'; }
+  try {
+    const response = await fetch('/predict', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({sepal_length:vals[0],sepal_width:vals[1],petal_length:vals[2],petal_width:vals[3]})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || 'Prediction request failed.');
+    const label=result.predicted_species, probabilities=result.all_probabilities, color=COLORS[label];
+    document.getElementById('speciesBadge').textContent='Iris '+label;
+    document.getElementById('speciesBadge').style.background=color;
+    document.getElementById('speciesName').innerHTML=`<em>Iris ${label}</em>`;
+    document.getElementById('speciesFact').textContent=FACTS[label];
+    document.getElementById('confidencePct').textContent=(result.confidence*100).toFixed(1)+'%';
+    const container=document.getElementById('probBars');
+    container.innerHTML='';
+    MODEL.labels.forEach(lbl=>{
+      const pct=((probabilities[lbl]||0)*100).toFixed(1);
+      container.innerHTML+=`<div class="prob-row"><div class="prob-label">${lbl}</div><div class="prob-bar-wrap"><div class="prob-bar" style="width:${pct}%;background:${COLORS[lbl]}"></div></div><div class="prob-pct">${pct}%</div></div>`;
+    });
+    document.querySelectorAll('#irisFlower ellipse').forEach(el=>el.style.fill=color);
+    document.getElementById('resultBox').classList.add('visible');
+    document.getElementById('resultBox').scrollIntoView({behavior:'smooth',block:'nearest'});
+  } catch(error) {
+    alert('Could not get a prediction from the Python API. Start the FastAPI server and try again. '+error.message);
+  } finally {
+    if(button){button.disabled=false;button.textContent=originalLabel;}
+  }
 }
 
 // ── Init live preview on page load ───────────────────────────────────────────
