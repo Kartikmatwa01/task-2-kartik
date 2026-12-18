@@ -65,6 +65,16 @@ Iris Flower Classifier/
 └── README.md
 ```
 
+## Compare classifiers
+
+Run the leakage-safe 5-fold stratified comparison of Logistic Regression, Support Vector Machine, K-Nearest Neighbors, and Random Forest:
+
+\`\`\`bash
+python evaluate_models.py
+\`\`\`
+
+Each preprocessing pipeline is fit independently inside each cross-validation fold. Results report the mean and standard deviation of accuracy; they are comparisons, not a replacement for a held-out final evaluation.
+
 ## Run tests
 After installing dependencies and generating model artifacts:
 ```bash
