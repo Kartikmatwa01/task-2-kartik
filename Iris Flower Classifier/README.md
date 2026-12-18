@@ -65,6 +65,17 @@ Iris Flower Classifier/
 └── README.md
 ```
 
+## Run with Docker
+
+From the repository root:
+
+```bash
+docker build -t iris-classifier -f "Iris Flower Classifier/Dockerfile" "Iris Flower Classifier"
+docker run --rm -p 8000:8000 iris-classifier
+```
+
+Open http://localhost:8000. The image installs dependencies and trains the model during build.
+
 ## Compare classifiers
 
 Run the leakage-safe 5-fold stratified comparison of Logistic Regression, Support Vector Machine, K-Nearest Neighbors, and Random Forest:
